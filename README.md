@@ -49,9 +49,13 @@ export ANTHROPIC_API_KEY="sk-ant-..."
 python main.py "Kolik je 17 % z 2 450 Kč a kolik zbyde po odečtení?"
 ```
 
-Ukázka výstupu (ilustrační, skutečné znění odpovědi se může lišit):
+Skutečné výstupy (spuštěno 13. 12. 2026 proti Anthropic API, model `claude-opus-5-5`):
+
+**1. Výpočet:** model zavolá kalkulačku dvakrát v jednom kroku, dostane oba výsledky a odpoví.
 
 ```
+$ python main.py "Kolik je 17 % z 2 450 Kč a kolik zbyde po odečtení?"
+
 [kolo 1] stop_reason = tool_use
   → model volá nástroj calculate({'expression': '2450 * 0.17'})
   ← výsledek nástroje: {"expression": "2450 * 0.17", "result": 416.5}
@@ -61,15 +65,50 @@ Ukázka výstupu (ilustrační, skutečné znění odpovědi se může lišit):
 [kolo 2] stop_reason = end_turn
 
 === Odpověď ===
-17 % z 2 450 Kč je 416,50 Kč. Po odečtení zbyde 2 033,50 Kč.
+- **17 % z 2 450 Kč je 416,50 Kč.**
+- **Po odečtení zbyde 2 033,50 Kč.**
+```
+
+**2. Dva různé nástroje za sebou:** model si nejdřív zjistí dnešní datum a pak s ním počítá.
+
+```
+$ python main.py "Kolik dní zbývá do konce roku?"
+
+[kolo 1] stop_reason = tool_use
+  → model volá nástroj get_current_datetime({'timezone': 'Europe/Prague'})
+  ← výsledek nástroje: {"timezone": "Europe/Prague", "iso": "2026-12-13T20:37:07+01:00", "weekday": "Sunday"}
+
+[kolo 2] stop_reason = tool_use
+  → model volá nástroj calculate({'expression': '31 - 13'})
+  ← výsledek nástroje: {"expression": "31 - 13", "result": 18}
+
+[kolo 3] stop_reason = end_turn
+
+=== Odpověď ===
+Dnes je neděle 13. prosince 2026 a **do 31. prosince zbývá 18 dní**. Dnešek se nepočítá.
+Pokud chcete počítat až do Nového roku (1. 1. 2027), je to 19 dní.
+```
+
+**3. Chyba nástroje:** kalkulačka vrátí chybu (`is_error: true`) a model s ní dál pracuje.
+
+```
+$ python main.py "Spočítej 10 děleno (5 - 5) a vysvětli výsledek."
+
+[kolo 1] stop_reason = tool_use
+  → model volá nástroj calculate({'expression': '10 / (5 - 5)'})
+  ← výsledek nástroje: Chyba: Dělení nulou.
+
+[kolo 2] stop_reason = end_turn
+
+=== Odpověď ===
+Tenhle výraz **nemá výsledek**. Kalkulačka ho odmítla spočítat a vrátila chybu „Dělení nulou“. …
 ```
 
 Další možnosti:
 
 ```bash
-python main.py "Kolik dní zbývá do konce roku?"   # typicky použije oba nástroje
-python main.py -q "Kolik je odmocnina z 2 na 10 desetinných míst?"   # jen odpověď
-python main.py                                    # zeptá se interaktivně
+python main.py -q "Kolik je odmocnina z 2 na 10 desetinných míst?"   # vypíše jen odpověď
+python main.py                                                      # zeptá se interaktivně
 ```
 
 ## Testy
